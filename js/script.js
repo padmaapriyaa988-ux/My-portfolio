@@ -11,14 +11,14 @@
      (Leave empty unless verified public profile URLs are provided)
      ------------------------------------------------------------------------ */
   const PORTFOLIO_CONFIG = {
-    email: 'padmaapriyaa988@gmail.com',
+    email: 'padhu.padmapriya345@gmail.com',
     phone: '7676379682',
     social: {
       github: '',
       linkedin: ''
     },
     contactForm: {
-      receivingEmail: 'padmaapriyaa988@gmail.com',
+      receivingEmail: 'padhu.padmapriya345@gmail.com',
       formspreeEndpoint: 'https://formspree.io/f/xbgyaeke'
     }
   };
