@@ -19,7 +19,7 @@
     },
     contactForm: {
       receivingEmail: 'padmaapriyaa988@gmail.com',
-      formspreeEndpoint: 'https://formspree.io/f/xaejdzoq'
+      formspreeEndpoint: 'https://formspree.io/f/xbgyaeke'
     }
   };
 
