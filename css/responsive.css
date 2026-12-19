@@ -219,25 +219,6 @@
     padding: 22px 18px;
   }
 
-  .contact-form-wrapper {
-    margin-top: 24px;
-    padding: 24px 18px;
-  }
-
-  .contact-form-title {
-    font-size: 1.26rem;
-  }
-
-  .contact-form-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .contact-form-footer .btn-primary-neon {
-    width: 100%;
-    justify-content: center;
-  }
-
   .modal-content-body {
     padding: 22px 20px 26px;
   }
