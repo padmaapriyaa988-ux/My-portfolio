@@ -16,6 +16,10 @@
     social: {
       github: '',
       linkedin: ''
+    },
+    contactForm: {
+      receivingEmail: 'padmaapriyaa988@gmail.com',
+      formspreeEndpoint: 'https://formspree.io/f/xaejdzoq'
     }
   };
 
@@ -702,6 +706,245 @@
   }
 
   /* ------------------------------------------------------------------------
+     7. Contact Message Form (Validation, Spam Guard & Formspree Delivery)
+     ------------------------------------------------------------------------ */
+  function initContactForm() {
+    const form = document.getElementById('contactForm');
+    if (!form) return;
+
+    const nameInput = document.getElementById('contactName');
+    const emailInput = document.getElementById('contactEmail');
+    const subjectInput = document.getElementById('contactSubject');
+    const messageInput = document.getElementById('contactMessage');
+    const honeypotInput = document.getElementById('contactHoneypot');
+    const statusBox = document.getElementById('contactFormStatus');
+    const submitBtn = document.getElementById('contactSubmitBtn');
+    const submitText = document.getElementById('contactSubmitText');
+
+    const errorEls = {
+      name: document.getElementById('contactNameError'),
+      email: document.getElementById('contactEmailError'),
+      subject: document.getElementById('contactSubjectError'),
+      message: document.getElementById('contactMessageError')
+    };
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const formspreeRegex = /^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/;
+    let isSubmitting = false;
+
+    function setFieldError(inputEl, errorEl, msg) {
+      if (!inputEl || !errorEl) return;
+      if (msg) {
+        inputEl.classList.add('is-invalid');
+        inputEl.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = msg;
+      } else {
+        inputEl.classList.remove('is-invalid');
+        inputEl.removeAttribute('aria-invalid');
+        errorEl.textContent = '';
+      }
+    }
+
+    function showStatus(type, msg) {
+      if (!statusBox) return;
+      statusBox.className = `contact-form-status ${type === 'success' ? 'is-success' : 'is-error'}`;
+      statusBox.textContent = msg;
+    }
+
+    function clearStatus() {
+      if (!statusBox) return;
+      statusBox.className = 'contact-form-status d-none';
+      statusBox.textContent = '';
+    }
+
+    function validateField(key) {
+      if (key === 'name') {
+        const val = (nameInput?.value || '').trim();
+        if (!val) {
+          setFieldError(nameInput, errorEls.name, 'Please enter your full name.');
+          return false;
+        }
+        if (val.length < 2) {
+          setFieldError(nameInput, errorEls.name, 'Full name must be at least 2 characters.');
+          return false;
+        }
+        setFieldError(nameInput, errorEls.name, '');
+        return true;
+      }
+
+      if (key === 'email') {
+        const val = (emailInput?.value || '').trim();
+        if (!val) {
+          setFieldError(emailInput, errorEls.email, 'Please enter your email address.');
+          return false;
+        }
+        if (!emailRegex.test(val)) {
+          setFieldError(emailInput, errorEls.email, 'Please enter a valid email address.');
+          return false;
+        }
+        setFieldError(emailInput, errorEls.email, '');
+        return true;
+      }
+
+      if (key === 'subject') {
+        const val = (subjectInput?.value || '').trim();
+        if (!val) {
+          setFieldError(subjectInput, errorEls.subject, 'Please enter a subject.');
+          return false;
+        }
+        if (val.length < 3) {
+          setFieldError(subjectInput, errorEls.subject, 'Subject must be at least 3 characters.');
+          return false;
+        }
+        setFieldError(subjectInput, errorEls.subject, '');
+        return true;
+      }
+
+      if (key === 'message') {
+        const val = (messageInput?.value || '').trim();
+        if (!val) {
+          setFieldError(messageInput, errorEls.message, 'Please enter your message.');
+          return false;
+        }
+        if (val.length < 10) {
+          setFieldError(messageInput, errorEls.message, 'Message must be at least 10 characters.');
+          return false;
+        }
+        setFieldError(messageInput, errorEls.message, '');
+        return true;
+      }
+
+      return true;
+    }
+
+    const fieldPairs = [
+      ['name', nameInput],
+      ['email', emailInput],
+      ['subject', subjectInput],
+      ['message', messageInput]
+    ];
+
+    fieldPairs.forEach(([key, inputEl]) => {
+      if (!inputEl) return;
+      inputEl.addEventListener('input', () => {
+        if (inputEl.classList.contains('is-invalid')) {
+          validateField(key);
+        }
+      });
+      inputEl.addEventListener('blur', () => {
+        if (inputEl.value.trim()) {
+          validateField(key);
+        }
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      clearStatus();
+
+      // Basic spam honeypot check
+      if (honeypotInput && honeypotInput.value.trim() !== '') {
+        form.reset();
+        return;
+      }
+
+      let firstInvalid = null;
+      let allValid = true;
+      fieldPairs.forEach(([key, inputEl]) => {
+        const ok = validateField(key);
+        if (!ok) {
+          allValid = false;
+          if (!firstInvalid) firstInvalid = inputEl;
+        }
+      });
+
+      if (!allValid) {
+        showStatus('error', 'Please complete all highlighted fields accurately before submitting.');
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+
+      const endpoint =
+        (PORTFOLIO_CONFIG.contactForm && PORTFOLIO_CONFIG.contactForm.formspreeEndpoint.trim()) ||
+        (form.getAttribute('action') || '').trim();
+
+      if (!formspreeRegex.test(endpoint)) {
+        const fallbackEmail =
+          (PORTFOLIO_CONFIG.contactForm && PORTFOLIO_CONFIG.contactForm.receivingEmail) ||
+          PORTFOLIO_CONFIG.email;
+        showStatus(
+          'error',
+          `Email delivery is not connected yet: add your Formspree endpoint URL (https://formspree.io/f/...) in js/script.js, or email ${fallbackEmail} directly.`
+        );
+        return;
+      }
+
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      const subject = subjectInput.value.trim();
+      const message = messageInput.value.trim();
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = 'Sending...';
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            _replyto: email,
+            subject,
+            _subject: `[Portfolio Message] ${subject}`,
+            message
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          if (Array.isArray(data.errors)) {
+            data.errors.forEach((err) => {
+              if (err.field && errorEls[err.field]) {
+                const inputEl = fieldPairs.find(([k]) => k === err.field)?.[1];
+                setFieldError(inputEl, errorEls[err.field], err.message || 'Invalid value.');
+              }
+            });
+          }
+          const apiErr = Array.isArray(data.errors)
+            ? data.errors.map((err) => err.message).filter(Boolean).join(', ')
+            : (data.error || '');
+          throw new Error(apiErr || 'Unable to send message right now.');
+        }
+
+        form.reset();
+        fieldPairs.forEach(([key, inputEl]) => setFieldError(inputEl, errorEls[key], ''));
+        showStatus('success', 'Thank you! Your message has been sent directly to my email inbox.');
+        showToast('Message delivered successfully!');
+      } catch (err) {
+        const fallbackEmail =
+          (PORTFOLIO_CONFIG.contactForm && PORTFOLIO_CONFIG.contactForm.receivingEmail) ||
+          PORTFOLIO_CONFIG.email;
+        showStatus(
+          'error',
+          `${err.message || 'Delivery failed.'} Please try again or email ${fallbackEmail} directly.`
+        );
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.textContent = 'Submit Message';
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      7. Footer Year & Lucide Initialization
      ------------------------------------------------------------------------ */
   document.addEventListener('DOMContentLoaded', () => {
@@ -715,6 +958,7 @@
     initProjectsSection();
     initNavigation();
     initClipboardActions();
+    initContactForm();
 
     if (typeof lucide !== 'undefined') {
       lucide.createIcons();
