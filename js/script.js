@@ -11,7 +11,7 @@
      (Leave empty unless verified public profile URLs are provided)
      ------------------------------------------------------------------------ */
   const PORTFOLIO_CONFIG = {
-    email: 'padhu.padmapriya345@gmail.com',
+    email: 'padmaapriyaa988@gmail.com',
     phone: '7676379682',
     social: {
       github: '',
